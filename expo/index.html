@@ -1,583 +1,423 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LazyBuddy</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<style>
-  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
-
-  :root {
-    --g50:#eaf3de; --g600:#3b6d11; --g800:#27500a;
-    --b50:#e6f1fb; --b600:#185fa5;
-    --t50:#e1f5ee; --t600:#0f6e56;
-    --p50:#eeedfe; --p600:#534ab7; --p800:#3c3489;
-    --a50:#faeeda; --a600:#854f0b;
-    --r50:#fcebeb; --r600:#a32d2d;
-    --navy:#1a1a2e; --navy2:#2a2a45; --navy3:#8a8aaa;
-    --bg-page:#ececec; --bg-phone:#f4f4f4; --bg-card:#ffffff;
-    --bg-row:#f7f7f7; --bg-hover:#eeeeee;
-    --text-primary:#1a1a1a; --text-secondary:#555;
-    --text-hint:#999; --border:rgba(0,0,0,0.08);
-    --radius-phone:36px; --radius-card:18px; --radius-row:10px;
-  }
-
-  body {
-    background: var(--bg-page);
-    font-family: 'Inter', system-ui, sans-serif;
-    color: var(--text-primary);
-    -webkit-font-smoothing: antialiased;
-    min-height: 100vh;
-  }
-
-  /* ── LAYOUT ── */
-  .app-shell { display:flex; height:100vh; }
-
-  .sidebar {
-    width: 220px;
-    background: var(--navy);
-    display: flex;
-    flex-direction: column;
-    padding: 28px 16px 24px;
-    flex-shrink: 0;
-  }
-
-  .sidebar-logo {
-    display: flex; align-items: center; gap: 8px; margin-bottom: 32px;
-  }
-  .sidebar-logo i { color: #c4db00; font-size: 18px; }
-  .sidebar-logo h1 { color: #fff; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
-
-  .sidebar-nav { display:flex; flex-direction:column; gap:4px; flex:1; }
-
-  .nav-link {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 12px; border-radius: 10px;
-    color: var(--navy3); font-size: 13px; font-weight: 400;
-    cursor: pointer; border: none; background: none;
-    font-family: inherit; text-align: left; transition: background 0.15s, color 0.15s;
-    width: 100%;
-  }
-  .nav-link i { font-size: 17px; }
-  .nav-link:hover { background: rgba(255,255,255,0.06); color: #fff; }
-  .nav-link.active { background: rgba(255,255,255,0.1); color: #fff; }
-  .nav-link.active i { color: #c4db00; }
-
-  .sidebar-footer {
-    border-top: 0.5px solid rgba(255,255,255,0.1);
-    padding-top: 16px; margin-top: 12px;
-  }
-
-  .sidebar-profile {
-    display: flex; align-items: center; gap: 9px;
-  }
-  .profile-av {
-    width: 32px; height: 32px; border-radius: 50%;
-    background: var(--g50); color: var(--g600);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 600; flex-shrink: 0;
-  }
-  .profile-name { font-size: 12px; color: #fff; font-weight: 500; }
-  .profile-sub { font-size: 10px; color: var(--navy3); }
-
-  /* ── MAIN AREA ── */
-  .main-area {
-    flex: 1; overflow-y: auto; padding: 32px;
-    display: flex; justify-content: center; align-items: flex-start;
-  }
-
-  /* ── SCREENS ── */
-  .screen { display: none; width: 100%; max-width: 720px; }
-  .screen.active { display: block; }
-
-  .page-title {
-    font-size: 22px; font-weight: 600; color: var(--text-primary);
-    margin-bottom: 20px; letter-spacing: -0.3px;
-  }
-
-  /* ── CARDS ── */
-  .card {
-    background: var(--bg-card); border-radius: var(--radius-card);
-    padding: 18px; border: 0.5px solid var(--border); margin-bottom: 14px;
-  }
-
-  .card-header {
-    display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
-  }
-  .card-header i { font-size: 15px; color: var(--text-secondary); }
-  .card-header h2 { font-size: 14px; font-weight: 500; color: var(--text-primary); }
-  .badge {
-    margin-left: auto; font-size: 10px; font-weight: 500;
-    padding: 2px 8px; border-radius: 20px;
-  }
-  .badge.green { background: var(--g50); color: var(--g600); }
-  .badge.blue  { background: var(--b50); color: var(--b600); }
-
-  .card-subtitle { font-size: 11px; color: var(--text-hint); margin-bottom: 12px; }
-
-  /* ── ROWS ── */
-  .row {
-    display: flex; justify-content: space-between; align-items: center;
-    background: var(--bg-row); border: 0.5px solid var(--border);
-    border-radius: var(--radius-row); padding: 11px 13px; margin-top: 8px;
-    cursor: pointer; transition: background 0.15s;
-  }
-  .row:hover { background: var(--bg-hover); }
-  .row:active { transform: scale(0.99); }
-
-  .row-left { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-primary); }
-  .row-left-col { display: flex; flex-direction: column; gap: 2px; }
-  .row-sub { font-size: 10px; color: var(--text-hint); }
-  .row-chev { font-size: 14px; color: var(--text-hint); }
-
-  /* ── ICONS ── */
-  .ico {
-    width: 30px; height: 30px; border-radius: 9px;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .ico i { font-size: 14px; }
-  .ico.g  { background: var(--g50);  color: var(--g600); }
-  .ico.b  { background: var(--b50);  color: var(--b600); }
-  .ico.t  { background: var(--t50);  color: var(--t600); }
-  .ico.p  { background: var(--p50);  color: var(--p600); }
-  .ico.a  { background: var(--a50);  color: var(--a600); }
-  .ico.r  { background: var(--r50);  color: var(--r600); }
-
-  /* ── TAGS ── */
-  .tag {
-    font-size: 10px; font-weight: 500; padding: 3px 8px; border-radius: 20px;
-    white-space: nowrap;
-  }
-  .tag.done   { background: var(--g50); color: var(--g600); }
-  .tag.open   { background: var(--b50); color: var(--b600); }
-  .tag.urgent { background: var(--r50); color: var(--r600); }
-
-  /* ── GOAL ROWS ── */
-  .goal-row {
-    display: flex; justify-content: space-between; align-items: center;
-    background: var(--bg-row); border: 0.5px solid var(--border);
-    border-radius: var(--radius-row); padding: 10px 13px; margin-top: 7px;
-  }
-  .goal-left { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--text-primary); }
-
-  .ck-d {
-    width: 20px; height: 20px; border-radius: 50%;
-    background: var(--g50); display: flex; align-items: center;
-    justify-content: center; flex-shrink: 0;
-  }
-  .ck-d i { font-size: 11px; color: var(--g600); }
-  .ck-t {
-    width: 20px; height: 20px; border-radius: 50%;
-    border: 1.5px solid #ccc; flex-shrink: 0;
-  }
-
-  /* ── PROGRESS ── */
-  .pb { background: #e8e8e8; border-radius: 30px; height: 6px; margin-top: 14px; overflow: hidden; }
-  .pf { height: 100%; border-radius: 30px; background: var(--g600); }
-  .pm { display: flex; justify-content: space-between; margin-top: 6px; }
-  .pm span { font-size: 10px; color: var(--text-hint); }
-  .pm strong { font-size: 10px; font-weight: 500; color: var(--text-secondary); }
-
-  /* ── GRIDS ── */
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
-
-  /* ── COMMUNITY BUTTONS ── */
-  .cbtn {
-    background: var(--bg-row); border: 0.5px solid var(--border);
-    border-radius: var(--radius-row); padding: 13px 12px;
-    cursor: pointer; text-align: left; font-family: inherit;
-    transition: background 0.15s;
-  }
-  .cbtn:hover { background: var(--bg-hover); }
-  .cbtn i { display: block; font-size: 20px; color: var(--text-secondary); margin-bottom: 6px; }
-  .cbtn span { font-size: 12px; color: var(--text-primary); display: block; line-height: 1.4; }
-
-  /* ── REQUEST CARDS ── */
-  .req-card {
-    background: var(--bg-row); border: 0.5px solid var(--border);
-    border-radius: var(--radius-row); padding: 13px; margin-top: 8px;
-  }
-  .req-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 7px; }
-  .req-name { font-size: 13px; font-weight: 500; color: var(--text-primary); }
-  .req-time { font-size: 10px; color: var(--text-hint); }
-  .req-desc { font-size: 11px; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.5; }
-  .req-btns { display: flex; gap: 7px; }
-  .rbtn {
-    flex: 1; border: 0.5px solid var(--border); border-radius: 8px;
-    padding: 8px; font-size: 11px; cursor: pointer;
-    font-family: inherit; background: var(--bg-card); color: var(--text-primary);
-    transition: background 0.15s;
-  }
-  .rbtn:hover { background: var(--bg-hover); }
-  .rbtn.accept {
-    background: var(--g50); border-color: var(--g600);
-    color: var(--g800); font-weight: 500;
-  }
-  .rbtn.accept:hover { background: #d5ebbf; }
-
-  /* ── AVATAR ── */
-  .avatar {
-    width: 30px; height: 30px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 600; flex-shrink: 0;
-  }
-
-  /* ── STATS ── */
-  .stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 12px; }
-  .stat { background: var(--bg-row); border-radius: 10px; padding: 12px 8px; text-align: center; }
-  .stat-n { font-size: 20px; font-weight: 600; color: var(--text-primary); }
-  .stat-l { font-size: 10px; color: var(--text-hint); margin-top: 2px; }
-
-  /* ── FILTER CHIPS ── */
-  .filter-row { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-  .fchip {
-    border: 0.5px solid var(--border); border-radius: 20px; padding: 5px 12px;
-    font-size: 11px; cursor: pointer; background: var(--bg-card);
-    color: var(--text-secondary); font-family: inherit; transition: all 0.15s;
-  }
-  .fchip:hover { background: var(--bg-hover); }
-  .fchip.active { background: var(--g50); border-color: var(--g600); color: var(--g600); font-weight: 500; }
-
-  /* ── SETTINGS ── */
-  .setting-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 11px 0; border-bottom: 0.5px solid var(--border);
-  }
-  .setting-row:last-child { border-bottom: none; }
-  .setting-left { display: flex; align-items: center; gap: 10px; }
-  .setting-left i { font-size: 16px; color: var(--text-secondary); }
-  .setting-label { font-size: 13px; color: var(--text-primary); }
-  .setting-sub { font-size: 10px; color: var(--text-hint); margin-top: 1px; }
-
-  .toggle {
-    width: 34px; height: 20px; border-radius: 10px; border: none;
-    cursor: pointer; position: relative; flex-shrink: 0; transition: background 0.2s;
-  }
-  .toggle.on { background: var(--g600); }
-  .toggle.off { background: #ccc; }
-  .toggle::after {
-    content: ''; position: absolute; width: 14px; height: 14px;
-    border-radius: 50%; background: #fff; top: 3px; transition: left 0.2s;
-  }
-  .toggle.on::after { left: 17px; }
-  .toggle.off::after { left: 3px; }
-
-  .profile-block {
-    display: flex; align-items: center; gap: 12px;
-    padding-bottom: 16px; border-bottom: 0.5px solid var(--border); margin-bottom: 4px;
-  }
-  .profile-block .av {
-    width: 48px; height: 48px; border-radius: 50%; background: var(--g50);
-    color: var(--g600); display: flex; align-items: center; justify-content: center;
-    font-size: 16px; font-weight: 600;
-  }
-  .profile-block .name { font-size: 15px; font-weight: 600; color: var(--text-primary); }
-  .profile-block .email { font-size: 11px; color: var(--text-hint); margin-top: 2px; }
-
-  /* ── RESPONSIVE ── */
-  @media (max-width: 700px) {
-    .app-shell { flex-direction: column; }
-    .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 14px 16px; }
-    .sidebar-logo { margin-bottom: 0; margin-right: 16px; }
-    .sidebar-nav { flex-direction: row; gap: 4px; flex-wrap: wrap; flex: unset; }
-    .sidebar-footer { display: none; }
-    .main-area { padding: 16px; }
-    .page-title { font-size: 18px; }
-    .grid3 { grid-template-columns: 1fr 1fr; }
-  }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LazyBuddy Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sidebar: '#1e1b2e',
+                        sidebarActive: '#2d2845',
+                        bgMain: '#f3f4f6',
+                    }
+                }
+            }
+        }
+    </script>
 </head>
+<body class="bg-bgMain font-sans text-gray-800 antialiased overflow-hidden h-screen w-screen relative">
 
-<body>
+    <div id="auth-screen" class="absolute inset-0 bg-sidebar z-50 flex items-center justify-center p-4">
+        
+        <div id="login-card" class="bg-white w-full max-w-md rounded-2xl p-8 shadow-xl border border-gray-100 flex flex-col items-center">
+            <div class="flex items-center gap-2 font-bold text-gray-900 text-2xl tracking-wide mb-2">
+                <i data-lucide="zap" class="text-yellow-400 w-7 h-7 fill-yellow-400"></i>
+                <span>LazyBuddy</span>
+            </div>
+            <p class="text-xs text-gray-400 mb-6 uppercase tracking-wider font-semibold">Maximum comfort automation</p>
+            
+            <div class="w-full text-center mb-6">
+                <h2 class="text-xl font-bold text-gray-900">Welcome back</h2>
+                <p class="text-sm text-gray-500 mt-1">Sign in to resume energy-saving optimization</p>
+            </div>
 
-<div class="app-shell">
+            <form onsubmit="handleAuth(event)" class="w-full space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Email Address</label>
+                    <input type="email" required value="mabato.student@asiancollege.edu.ph" class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-indigo-500 transition">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Password</label>
+                        <a href="#" class="text-xs text-indigo-600 font-medium hover:underline">Forgot?</a>
+                    </div>
+                    <input type="password" required value="lazysuccess123" class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-indigo-500 transition">
+                </div>
 
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="sidebar-logo">
-      <i class="ti ti-bolt" aria-hidden="true"></i>
-      <h1>LazyBuddy</h1>
+                <div class="pt-2">
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-sm shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                        <span>Sign In</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div class="mt-8 text-center">
+                <p class="text-xs text-gray-400">New around here? <button onclick="toggleAuthMode('signup')" class="text-indigo-600 font-semibold hover:underline">Create an account</button></p>
+            </div>
+        </div>
+
+        <div id="signup-card" class="hidden bg-white w-full max-w-md rounded-2xl p-8 shadow-xl border border-gray-100 flex flex-col items-center">
+            <div class="flex items-center gap-2 font-bold text-gray-900 text-2xl tracking-wide mb-2">
+                <i data-lucide="zap" class="text-yellow-400 w-7 h-7 fill-yellow-400"></i>
+                <span>LazyBuddy</span>
+            </div>
+            <p class="text-xs text-gray-400 mb-6 uppercase tracking-wider font-semibold">Maximum comfort automation</p>
+            
+            <div class="w-full text-center mb-6">
+                <h2 class="text-xl font-bold text-gray-900">Create Account</h2>
+                <p class="text-sm text-gray-500 mt-1">Join your local neighborhood laziness pool</p>
+            </div>
+
+            <form onsubmit="handleAuth(event)" class="w-full space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Full Name</label>
+                    <input type="text" required placeholder="Mary Ann Bato" class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-indigo-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Email Address</label>
+                    <input type="email" required placeholder="name@domain.com" class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-indigo-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Password</label>
+                    <input type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-indigo-500 transition">
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-sm shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                        <span>Get Started</span>
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div class="mt-8 text-center">
+                <p class="text-xs text-gray-400">Already a lazy buddy? <button onclick="toggleAuthMode('login')" class="text-indigo-600 font-semibold hover:underline">Sign In</button></p>
+            </div>
+        </div>
+
     </div>
 
-    <nav class="sidebar-nav" aria-label="Main navigation">
-      <button class="nav-link active" data-screen="home">
-        <i class="ti ti-home" aria-hidden="true"></i> Home
-      </button>
-      <button class="nav-link" data-screen="tasks">
-        <i class="ti ti-clipboard-list" aria-hidden="true"></i> Tasks
-      </button>
-      <button class="nav-link" data-screen="community">
-        <i class="ti ti-users" aria-hidden="true"></i> Community
-      </button>
-      <button class="nav-link" data-screen="settings">
-        <i class="ti ti-settings" aria-hidden="true"></i> Settings
-      </button>
-    </nav>
+    <div id="main-dashboard" class="hidden flex w-full h-full">
+        
+        <aside class="w-64 bg-sidebar text-gray-400 flex flex-col justify-between h-full border-r border-gray-800/30 shrink-0">
+            <div>
+                <div class="p-6 flex items-center gap-2 text-white font-bold text-xl tracking-wide">
+                    <i data-lucide="zap" class="text-yellow-400 w-5 h-5 fill-yellow-400"></i>
+                    <span>LazyBuddy</span>
+                </div>
 
-    <div class="sidebar-footer">
-      <div class="sidebar-profile">
-        <div class="profile-av">MB</div>
-        <div>
-          <div class="profile-name">Mary Ann Bato</div>
-          <div class="profile-sub">Lazy Pro</div>
-        </div>
-      </div>
+                <nav class="px-3 space-y-1" id="sidebar-nav">
+                    <button onclick="switchView('home')" id="nav-home" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/5 hover:text-white transition text-sm text-left">
+                        <i data-lucide="home" class="w-4 h-4"></i> Home
+                    </button>
+                    <button onclick="switchView('tasks')" id="nav-tasks" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/5 hover:text-white transition text-sm text-left">
+                        <i data-lucide="check-square" class="w-4 h-4"></i> Tasks
+                    </button>
+                    <button onclick="switchView('community')" id="nav-community" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/5 hover:text-white transition text-sm text-left">
+                        <i data-lucide="users" class="w-4 h-4"></i> Community
+                    </button>
+                    <button onclick="switchView('settings')" id="nav-settings" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/5 hover:text-white transition text-sm text-left">
+                        <i data-lucide="settings" class="w-4 h-4"></i> Settings
+                    </button>
+                </nav>
+            </div>
+
+            <div class="p-4 border-t border-gray-800/60 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-xs">
+                    MB
+                </div>
+                <div class="text-xs">
+                    <p class="text-white font-semibold">Mary Ann Bato</p>
+                    <p class="text-gray-500 text-[10px]">Lazy Pro</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto p-10 max-w-4xl mx-auto w-full">
+            
+            <div id="view-home" class="view-content hidden space-y-6">
+                <div class="flex justify-between items-center mb-2">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Welcome back, Mary Ann!</h1>
+                        <p class="text-sm text-gray-500">Here's your maximum relaxation digest for today.</p>
+                    </div>
+                    <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1">
+                        <i data-lucide="coffee" class="w-3.5 h-3.5"></i> Energy Saver Mode Active
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4">
+                        <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                            <i data-lucide="clock" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Time Saved Today</h3>
+                            <p class="text-2xl font-extrabold text-gray-900 mt-1">2.4 Hours</p>
+                            <p class="text-xs text-emerald-600 mt-1 font-medium">↑ 14% better than yesterday</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4">
+                        <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                            <i data-lucide="sparkles" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Effort Delegated</h3>
+                            <p class="text-2xl font-extrabold text-gray-900 mt-1">4 Errands</p>
+                            <p class="text-xs text-gray-400 mt-1">Handled cleanly by community peers</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-2xl p-6 shadow-sm flex justify-between items-center">
+                    <div class="space-y-1">
+                        <h3 class="text-lg font-bold">Need something done without moving?</h3>
+                        <p class="text-xs text-indigo-100 max-w-md">Drop a low-effort request into the community pool and let an active neighbor grab it for you.</p>
+                    </div>
+                    <button onclick="switchView('tasks')" class="bg-white text-indigo-600 hover:bg-indigo-50 font-semibold text-sm px-4 py-2.5 rounded-xl transition">
+                        Create Lazy Task
+                    </button>
+                </div>
+            </div>
+
+            <div id="view-tasks" class="view-content hidden space-y-6">
+                <div class="flex justify-between items-center mb-2">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Your Laziness Queue</h1>
+                        <p class="text-sm text-gray-500">Tasks optimized to keep your physical output near zero.</p>
+                    </div>
+                    <button class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Add Errand
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 divide-y divide-gray-100 overflow-hidden">
+                    <div class="p-4 bg-gray-50/70 text-xs font-semibold text-gray-400 uppercase tracking-wider grid grid-cols-12">
+                        <div class="col-span-6">Task Description</div>
+                        <div class="col-span-3">Optimization status</div>
+                        <div class="col-span-3 text-right">Action</div>
+                    </div>
+                    <div class="p-5 grid grid-cols-12 items-center hover:bg-gray-50/50 transition">
+                        <div class="col-span-6 flex items-start gap-3">
+                            <input type="checkbox" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Pick up dynamic laundry dry cleaning</p>
+                                <p class="text-xs text-gray-400">Main St. Station Hub</p>
+                            </div>
+                        </div>
+                        <div class="col-span-3">
+                            <span class="bg-emerald-100 text-emerald-800 text-[11px] font-medium px-2 py-1 rounded-md">Bundled Route</span>
+                        </div>
+                        <div class="col-span-3 text-right">
+                            <button class="text-xs text-indigo-600 font-semibold hover:underline">Edit</button>
+                        </div>
+                    </div>
+                    <div class="p-5 grid grid-cols-12 items-center hover:bg-gray-50/50 transition">
+                        <div class="col-span-6 flex items-start gap-3">
+                            <input type="checkbox" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Buy whole milk & whole wheat bread</p>
+                                <p class="text-xs text-gray-400">Grocery Market Express</p>
+                            </div>
+                        </div>
+                        <div class="col-span-3">
+                            <span class="bg-amber-100 text-amber-800 text-[11px] font-medium px-2 py-1 rounded-md">Pending Help</span>
+                        </div>
+                        <div class="col-span-3 text-right">
+                            <button class="text-xs text-indigo-600 font-semibold hover:underline">Edit</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-community" class="view-content hidden space-y-6">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">Community LazyBoard</h1>
+                    <p class="text-sm text-gray-500">See who needs a hand nearby, or offer help if you're already out of the house.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex justify-between items-start">
+                        <div class="flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-purple-100 text-purple-700 font-bold flex items-center justify-center text-sm shrink-0">
+                                JD
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="text-sm font-bold text-gray-900">John Doe</h4>
+                                    <span class="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">0.4 miles away</span>
+                                </div>
+                                <p class="text-sm text-gray-700 mt-1">"Can someone grab a parcel from the locker package room down on the 1st floor? Sick with flu right now."</p>
+                                <span class="text-xs font-semibold text-indigo-600 block mt-3 flex items-center gap-1">
+                                    <i data-lucide="award" class="w-3.5 h-3.5"></i> Reward: +20 LazyPoints
+                                </span>
+                            </div>
+                        </div>
+                        <button class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold px-3 py-2 rounded-xl transition">
+                            Accept Request
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex justify-between items-start">
+                        <div class="flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-sm shrink-0">
+                                SR
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="text-sm font-bold text-gray-900">Sarah Rivera</h4>
+                                    <span class="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">1.2 miles away</span>
+                                </div>
+                                <p class="text-sm text-gray-700 mt-1">"Returning tools back to Home Depot. If you have anything that needs returning there, let me know within 10 mins!"</p>
+                                <span class="text-xs font-semibold text-emerald-600 block mt-3 flex items-center gap-1">
+                                    <i data-lucide="zap" class="w-3.5 h-3.5"></i> Direct Delivery Offer
+                                </span>
+                            </div>
+                        </div>
+                        <button class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold px-3 py-2 rounded-xl transition">
+                            Connect
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-settings" class="view-content hidden space-y-6">
+                <h1 class="text-2xl font-bold text-gray-900">Settings</h1>
+
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-lg">
+                            MB
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-gray-900">Mary Ann Bato</h2>
+                            <p class="text-xs text-gray-400">mabato.student@asiancollege.edu.ph • Lazy Pro</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="bg-gray-50 p-4 rounded-xl text-center">
+                            <p class="text-xl font-bold text-gray-900">47</p>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Tasks done</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-xl text-center">
+                            <p class="text-xl font-bold text-gray-900">12</p>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Helped others</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-xl text-center">
+                            <p class="text-xl font-bold text-gray-900">8</p>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Day streak</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <h3 class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="bell" class="w-4 h-4 text-gray-500"></i> Notifications
+                    </h3>
+                    <div class="divide-y divide-gray-100">
+                        <div class="py-3.5 flex justify-between items-center">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Push notifications</p>
+                                <p class="text-xs text-gray-400">Task reminders and alerts</p>
+                            </div>
+                            <button onclick="toggleSwitch(this)" class="w-11 h-6 bg-emerald-600 rounded-full p-1 transition-colors duration-200 focus:outline-none flex items-center justify-end">
+                                <span class="bg-white w-4 h-4 rounded-full shadow-md transform duration-200"></span>
+                            </button>
+                        </div>
+                        <div class="py-3.5 flex justify-between items-center">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Community alerts</p>
+                                <p class="text-xs text-gray-400">Nearby help requests</p>
+                            </div>
+                            <button onclick="toggleSwitch(this)" class="w-11 h-6 bg-emerald-600 rounded-full p-1 transition-colors duration-200 focus:outline-none flex items-center justify-end">
+                                <span class="bg-white w-4 h-4 rounded-full shadow-md transform duration-200"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="handleLogout()" class="w-full bg-red-50/50 hover:bg-red-50 text-red-600 rounded-2xl p-4 shadow-sm border border-red-100/50 flex justify-between items-center transition group">
+                    <span class="flex items-center gap-3 text-sm font-medium">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Sign out
+                    </span>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-red-400 group-hover:translate-x-1 transition-transform"></i>
+                </button>
+            </div>
+
+        </main>
     </div>
-  </aside>
 
-  <!-- MAIN -->
-  <main class="main-area">
+    <script>
+        // Start Up Vector Icons Engine
+        lucide.createIcons();
 
-    <!-- HOME -->
-    <section id="screen-home" class="screen active" aria-label="Home">
-      <h1 class="page-title">Good morning, Mary Ann 🦥</h1>
+        // 1. Authentication Handlers
+        function toggleAuthMode(mode) {
+            if (mode === 'signup') {
+                document.getElementById('login-card').classList.add('hidden');
+                document.getElementById('signup-card').classList.remove('hidden');
+            } else {
+                document.getElementById('signup-card').classList.add('hidden');
+                document.getElementById('login-card').classList.remove('hidden');
+            }
+        }
 
-      <div class="card">
-        <div class="card-header">
-          <i class="ti ti-rocket" aria-hidden="true"></i>
-          <h2>Quick tasks</h2>
-          <span class="badge green">3 ready</span>
-        </div>
-        <p class="card-subtitle">Tap once to get it done</p>
-        <div class="row"><div class="row-left"><div class="ico g"><i class="ti ti-sparkles"></i></div>Clean room reminder</div><i class="ti ti-chevron-right row-chev"></i></div>
-        <div class="row"><div class="row-left"><div class="ico b"><i class="ti ti-book"></i></div>Study for 10 minutes</div><i class="ti ti-chevron-right row-chev"></i></div>
-        <div class="row"><div class="row-left"><div class="ico t"><i class="ti ti-droplet"></i></div>Drink water</div><i class="ti ti-chevron-right row-chev"></i></div>
-      </div>
+        function handleAuth(event) {
+            event.preventDefault(); // Prevents normal refresh behavior
+            
+            // Hide Login Overlay & Show Main App Container
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-dashboard').classList.remove('hidden');
+            
+            // Landing view upon successful authentication sequence 
+            switchView('home');
+        }
 
-      <div class="card">
-        <div class="card-header">
-          <i class="ti ti-target" aria-hidden="true"></i>
-          <h2>Today's goals</h2>
-        </div>
-        <div class="goal-row"><div class="goal-left"><span>🌅</span>Wake up before 9 AM</div><div class="ck-d"><i class="ti ti-check"></i></div></div>
-        <div class="goal-row"><div class="goal-left"><span>📖</span>Study for 15 mins</div><div class="ck-t"></div></div>
-        <div class="goal-row"><div class="goal-left"><span>🧼</span>Clean desk</div><div class="ck-t"></div></div>
-        <div class="pb" role="progressbar" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100" aria-label="Daily progress 65%">
-          <div class="pf" style="width:65%"></div>
-        </div>
-        <div class="pm"><span>Daily progress</span><strong>65% done</strong></div>
-      </div>
+        function handleLogout() {
+            // Hide App Container & Show Login Screen Frame
+            document.getElementById('main-dashboard').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            toggleAuthMode('login'); // Always baseline to standard Login state upon logging out
+        }
 
-      <div class="card">
-        <div class="card-header">
-          <i class="ti ti-chart-bar" aria-hidden="true"></i>
-          <h2>This week</h2>
-        </div>
-        <div class="stat-row">
-          <div class="stat"><div class="stat-n">12</div><div class="stat-l">Completed</div></div>
-          <div class="stat"><div class="stat-n">5</div><div class="stat-l">Pending</div></div>
-          <div class="stat"><div class="stat-n">83%</div><div class="stat-l">Success rate</div></div>
-        </div>
-      </div>
-    </section>
+        // 2. Navigation Routing Engine
+        function switchView(viewId) {
+            // Hide all container wrapper modules safely
+            document.querySelectorAll('.view-content').forEach(element => {
+                element.classList.add('hidden');
+            });
+            
+            // Show targeted section container context
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
 
-    <!-- TASKS -->
-    <section id="screen-tasks" class="screen" aria-label="Tasks">
-      <h1 class="page-title">My Tasks</h1>
+            // Reset navigation links look back to neutral state
+            document.querySelectorAll('#sidebar-nav button').forEach(button => {
+                button.classList.remove('bg-sidebarActive', 'text-white', 'font-medium');
+                button.classList.add('text-gray-400');
+            });
 
-      <div class="card">
-        <div class="card-header">
-          <i class="ti ti-clipboard-list" aria-hidden="true"></i>
-          <h2>All tasks</h2>
-          <span class="badge blue">6 total</span>
-        </div>
-        <div class="filter-row">
-          <button class="fchip active">All</button>
-          <button class="fchip">Today</button>
-          <button class="fchip">Pending</button>
-          <button class="fchip">Done</button>
-        </div>
-        <div class="row"><div class="row-left"><div class="ico g"><i class="ti ti-sparkles"></i></div><div class="row-left-col"><div>Clean room</div><div class="row-sub">Due today</div></div></div><span class="tag done">Done</span></div>
-        <div class="row"><div class="row-left"><div class="ico b"><i class="ti ti-book"></i></div><div class="row-left-col"><div>Study session</div><div class="row-sub">Due today · 15 min</div></div></div><span class="tag open">Pending</span></div>
-        <div class="row"><div class="row-left"><div class="ico r"><i class="ti ti-bell"></i></div><div class="row-left-col"><div>Reply to emails</div><div class="row-sub">Overdue</div></div></div><span class="tag urgent">Urgent</span></div>
-        <div class="row"><div class="row-left"><div class="ico t"><i class="ti ti-droplet"></i></div><div class="row-left-col"><div>Drink 8 glasses</div><div class="row-sub">Recurring · daily</div></div></div><span class="tag open">Pending</span></div>
-        <div class="row"><div class="row-left"><div class="ico p"><i class="ti ti-run"></i></div><div class="row-left-col"><div>Evening walk</div><div class="row-sub">Due 6 PM</div></div></div><span class="tag open">Pending</span></div>
-        <div class="row"><div class="row-left"><div class="ico a"><i class="ti ti-shopping-cart"></i></div><div class="row-left-col"><div>Buy groceries</div><div class="row-sub">Tomorrow</div></div></div><span class="tag open">Pending</span></div>
-      </div>
+            // Target and highlight active selected menu option
+            const activeNavBtn = document.getElementById(`nav-${viewId}`);
+            activeNavBtn.classList.remove('text-gray-400');
+            activeNavBtn.classList.add('bg-sidebarActive', 'text-white', 'font-medium');
+        }
 
-      <div class="card">
-        <div class="card-header">
-          <i class="ti ti-chart-bar" aria-hidden="true"></i>
-          <h2>This week's stats</h2>
-        </div>
-        <div class="stat-row">
-          <div class="stat"><div class="stat-n">12</div><div class="stat-l">Completed</div></div>
-          <div class="stat"><div class="stat-n">5</div><div class="stat-l">Pending</div></div>
-          <div class="stat"><div class="stat-n">83%</div><div class="stat-l">Rate</div></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- COMMUNITY -->
-    <section id="screen-community" class="screen" aria-label="Community">
-      <h1 class="page-title">Community</h1>
-
-      <div class="card">
-        <div class="card-header">
-          <i class="ti ti-plus" aria-hidden="true"></i>
-          <h2>Request help</h2>
-        </div>
-        <p class="card-subtitle">Let your community lend a hand</p>
-        <div class="grid2">
-          <button class="cbtn"><i class="ti ti-shopping-cart" aria-hidden="true"></i><span>Grocery run</span></button>
-          <button class="cbtn"><i class="ti ti-notes" aria-hidden="true"></i><span>Borrow notes</span></button>
-          <button class="cbtn"><i class="ti ti-package" aria-hidden="true"></i><span>Package pickup</span></button>
-          <button class="cbtn"><i class="ti ti-paw" aria-hidden="true"></i><span>Pet sitting</span></button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <i class="ti ti-clock" aria-hidden="true"></i>
-          <h2>Open requests nearby</h2>
-          <span class="badge blue">4 active</span>
-        </div>
-        <div class="req-card">
-          <div class="req-top">
-            <div style="display:flex;align-items:center;gap:8px">
-              <div class="avatar" style="background:var(--p50);color:var(--p800)">JR</div>
-              <div><div class="req-name">Jake R.</div><div class="req-time">2 min ago · 0.3 km</div></div>
-            </div>
-            <span class="tag urgent">Urgent</span>
-          </div>
-          <div class="req-desc">Need someone to grab milk + bread from 7-Eleven. Will pay back!</div>
-          <div class="req-btns">
-            <button class="rbtn accept">Accept</button>
-            <button class="rbtn">Decline</button>
-          </div>
-        </div>
-        <div class="req-card">
-          <div class="req-top">
-            <div style="display:flex;align-items:center;gap:8px">
-              <div class="avatar" style="background:var(--t50);color:var(--t600)">MK</div>
-              <div><div class="req-name">Maya K.</div><div class="req-time">10 min ago · 0.8 km</div></div>
-            </div>
-            <span class="tag open">Notes</span>
-          </div>
-          <div class="req-desc">Can anyone share notes from today's Calc lecture? Missed class.</div>
-          <div class="req-btns">
-            <button class="rbtn accept">Accept</button>
-            <button class="rbtn">Decline</button>
-          </div>
-        </div>
-        <div class="req-card">
-          <div class="req-top">
-            <div style="display:flex;align-items:center;gap:8px">
-              <div class="avatar" style="background:var(--a50);color:var(--a600)">SL</div>
-              <div><div class="req-name">Sam L.</div><div class="req-time">24 min ago · 1.2 km</div></div>
-            </div>
-            <span class="tag open">Pickup</span>
-          </div>
-          <div class="req-desc">Package arriving today — can someone receive it at the lobby?</div>
-          <div class="req-btns">
-            <button class="rbtn accept">Accept</button>
-            <button class="rbtn">Decline</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SETTINGS -->
-    <section id="screen-settings" class="screen" aria-label="Settings">
-      <h1 class="page-title">Settings</h1>
-
-      <div class="card">
-        <div class="profile-block">
-          <div class="av">MB</div>
-          <div>
-            <div class="name">Mary Ann Bato</div>
-            <div class="email">mabato.student@asiancollege.edu.ph · Lazy Pro</div>
-          </div>
-        </div>
-        <div class="stat-row">
-          <div class="stat"><div class="stat-n">47</div><div class="stat-l">Tasks done</div></div>
-          <div class="stat"><div class="stat-n">12</div><div class="stat-l">Helped others</div></div>
-          <div class="stat"><div class="stat-n">8</div><div class="stat-l">Day streak</div></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <i class="ti ti-bell" aria-hidden="true"></i>
-          <h2>Notifications</h2>
-        </div>
-        <div class="setting-row">
-          <div class="setting-left"><i class="ti ti-device-mobile" aria-hidden="true"></i><div><div class="setting-label">Push notifications</div><div class="setting-sub">Task reminders and alerts</div></div></div>
-          <button class="toggle on" aria-label="Push notifications" aria-pressed="true"></button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-left"><i class="ti ti-users" aria-hidden="true"></i><div><div class="setting-label">Community alerts</div><div class="setting-sub">Nearby help requests</div></div></div>
-          <button class="toggle on" aria-label="Community alerts" aria-pressed="true"></button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-left"><i class="ti ti-clock" aria-hidden="true"></i><div><div class="setting-label">Daily digest</div><div class="setting-sub">Morning summary at 8 AM</div></div></div>
-          <button class="toggle off" aria-label="Daily digest" aria-pressed="false"></button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <i class="ti ti-adjustments" aria-hidden="true"></i>
-          <h2>Preferences</h2>
-        </div>
-        <div class="setting-row">
-          <div class="setting-left"><i class="ti ti-moon" aria-hidden="true"></i><div><div class="setting-label">Dark mode</div><div class="setting-sub">Match system theme</div></div></div>
-          <button class="toggle off" aria-label="Dark mode" aria-pressed="false"></button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-left"><i class="ti ti-map-pin" aria-hidden="true"></i><div><div class="setting-label">Location sharing</div><div class="setting-sub">For community features</div></div></div>
-          <button class="toggle on" aria-label="Location sharing" aria-pressed="true"></button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-left"><i class="ti ti-lock" aria-hidden="true"></i><div><div class="setting-label">Privacy mode</div><div class="setting-sub">Hide profile from strangers</div></div></div>
-          <button class="toggle off" aria-label="Privacy mode" aria-pressed="false"></button>
-        </div>
-      </div>
-
-      <div class="row" style="margin-top:0">
-        <div class="row-left"><div class="ico r"><i class="ti ti-logout"></i></div>Sign out</div>
-        <i class="ti ti-chevron-right row-chev"></i>
-      </div>
-    </section>
-
-  </main>
-</div>
-
-<script>
-  const links = document.querySelectorAll('.nav-link');
-  const screens = document.querySelectorAll('.screen');
-
-  links.forEach(link => {
-    link.addEventListener('click', () => {
-      const target = link.dataset.screen;
-      links.forEach(l => l.classList.remove('active'));
-      screens.forEach(s => s.classList.remove('active'));
-      link.classList.add('active');
-      document.getElementById('screen-' + target).classList.add('active');
-    });
-  });
-
-  document.querySelectorAll('.toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const isOn = btn.classList.contains('on');
-      btn.classList.toggle('on', !isOn);
-      btn.classList.toggle('off', isOn);
-      btn.setAttribute('aria-pressed', String(!isOn));
-    });
-  });
-
-  document.querySelectorAll('.fchip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      chip.closest('.filter-row').querySelectorAll('.fchip').forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-    });
-  });
-</script>
-
+        // 3. Toggle Configuration Switches Interactivity State Changes
+        function toggleSwitch(btn) {
+            const isActive = btn.classList.contains('bg-gray-200');
+            if (isActive) {
+                btn.className = "w-11 h-6 bg-emerald-600 rounded-full p-1 transition-colors duration-200 focus:outline-none flex items-center justify-end";
+            } else {
+                btn.className = "w-11 h-6 bg-gray-200 rounded-full p-1 transition-colors duration-200 focus:outline-none flex items-center justify-start";
+            }
+        }
+    </script>
 </body>
 </html>
